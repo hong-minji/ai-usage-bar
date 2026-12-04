@@ -1,22 +1,41 @@
 import Foundation
-import Security
 
 // MARK: - Keychain
 
-/// Reads a generic password item. The first call from a freshly built binary
-/// makes macOS prompt the user for access; choosing "Always Allow" binds the
-/// grant to that binary, so a rebuild prompts again.
-func readGenericPassword(service: String, account: String) -> Data? {
-    let query: [String: Any] = [
-        kSecClass as String: kSecClassGenericPassword,
-        kSecAttrService as String: service,
-        kSecAttrAccount as String: account,
-        kSecReturnData as String: true,
-        kSecMatchLimit as String: kSecMatchLimitOne,
-    ]
-    var item: CFTypeRef?
-    guard SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess else { return nil }
-    return item as? Data
+/// Reads a generic password through Apple's `security` tool, the same way
+/// Claude Code reads its own login. The item's access list already trusts that
+/// tool, so macOS asks nothing. Asking the keychain directly from this ad-hoc
+/// signed app made macOS demand the login password again and again, because
+/// the item's partition list names only Apple's tools.
+func readGenericPasswordWithSecurityTool(service: String, account: String,
+                                         timeout: TimeInterval = 5) -> Data? {
+    let process = Process()
+    process.executableURL = URL(fileURLWithPath: "/usr/bin/security")
+    process.arguments = ["find-generic-password", "-a", account, "-s", service, "-w"]
+    let out = Pipe()
+    process.standardOutput = out
+    process.standardError = FileHandle.nullDevice
+    process.standardInput = FileHandle.nullDevice
+    guard (try? process.run()) != nil else { return nil }
+
+    // Drain while it runs: an item larger than the pipe buffer would otherwise
+    // stall the tool.
+    var collected = Data()
+    let lock = NSLock()
+    let drained = DispatchSemaphore(value: 0)
+    DispatchQueue.global().async {
+        let data = out.fileHandleForReading.readDataToEndOfFile()
+        lock.lock(); collected = data; lock.unlock()
+        drained.signal()
+    }
+    guard drained.wait(timeout: .now() + timeout) == .success else {
+        process.terminate()
+        return nil
+    }
+    process.waitUntilExit()
+    guard process.terminationStatus == 0 else { return nil }
+    lock.lock(); defer { lock.unlock() }
+    return collected
 }
 
 // MARK: - HTTP
@@ -53,14 +72,10 @@ enum ClaudeSource {
     /// Code itself. We only read them -- refreshing here could rotate the token
     /// out from under Claude Code.
     private static func credentials() throws -> (token: String, plan: String?) {
-        guard let blob = readGenericPassword(service: keychainService, account: NSUserName()),
-              let root = try? JSONSerialization.jsonObject(with: blob) as? [String: Any],
-              let oauth = root["claudeAiOauth"] as? [String: Any],
-              let token = oauth["accessToken"] as? String, !token.isEmpty
+        guard let output = readGenericPasswordWithSecurityTool(service: keychainService, account: NSUserName()),
+              let credentials = parseClaudeCredentials(output)
         else { throw FetchError.notSignedIn("Claude Code") }
-
-        let plan = (oauth["subscriptionType"] as? String).map { $0.capitalized }
-        return (token, plan)
+        return credentials
     }
 
     static func fetch(now: Date = Date()) async throws -> ProviderReading {

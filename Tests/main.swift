@@ -60,6 +60,29 @@ do {
     equal(parseClaudePlanLabel(max), "Max", "Max wins over Pro")
 }
 
+section("Claude — keychain item as `security find-generic-password -w` prints it")
+do {
+    // The tool prints the JSON Claude Code stored, followed by a newline.
+    let printed = Data(#"{"claudeAiOauth":{"accessToken":"tok-123","subscriptionType":"max"},"mcpOAuth":{}}"#.utf8)
+        + Data("\n".utf8)
+    let credentials = parseClaudeCredentials(printed)
+    equal(credentials?.token, "tok-123", "access token read from the tool output")
+    equal(credentials?.plan, "Max", "subscription type becomes the plan label")
+
+    // Bytes it will not print as text, such as a Korean name anywhere in the
+    // blob, come out hex-encoded instead.
+    let unicode = Data(#"{"claudeAiOauth":{"accessToken":"tok-456"},"mcpOAuth":{"서버":{}}}"#.utf8)
+    let hex = unicode.map { String(format: "%02x", $0) }.joined() + "\n"
+    equal(parseClaudeCredentials(Data(hex.utf8))?.token, "tok-456", "hex-encoded output decoded")
+    equal(parseClaudeCredentials(Data(hex.utf8))?.plan, nil, "missing subscription type leaves no plan")
+
+    check(parseClaudeCredentials(Data()) == nil, "empty output means not signed in")
+    check(parseClaudeCredentials(Data(#"{"claudeAiOauth":{"accessToken":""}}"#.utf8)) == nil, "empty token rejected")
+    check(parseClaudeCredentials(Data(#"{"mcpOAuth":{}}"#.utf8)) == nil, "no Claude login in the item")
+    check(parseClaudeCredentials(Data("abc\n".utf8)) == nil, "odd-length garbage rejected")
+    check(parseClaudeCredentials(Data("zz\n".utf8)) == nil, "non-hex garbage rejected")
+}
+
 section("ChatGPT — chatgpt.com/backend-api/codex/usage")
 do {
     let json = """

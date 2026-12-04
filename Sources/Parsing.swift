@@ -76,6 +76,31 @@ func parseClaudeUsage(_ data: Data, planLabel: String?, now: Date) throws -> Pro
     return ProviderReading(id: .claude, planLabel: planLabel, windows: windows, fetchedAt: now)
 }
 
+/// The `Claude Code-credentials` keychain item as `security find-generic-password -w`
+/// prints it: the JSON Claude Code stored, or that JSON hex-encoded when it
+/// holds bytes the tool will not print as text.
+func parseClaudeCredentials(_ output: Data) -> (token: String, plan: String?)? {
+    guard let root = (try? object(output)) ?? hexDecoded(output).flatMap({ try? object($0) }),
+          let oauth = root["claudeAiOauth"] as? [String: Any],
+          let token = oauth["accessToken"] as? String, !token.isEmpty
+    else { return nil }
+    return (token, (oauth["subscriptionType"] as? String).map { $0.capitalized })
+}
+
+private func hexDecoded(_ output: Data) -> Data? {
+    guard let text = String(data: output, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines),
+          !text.isEmpty, text.count.isMultiple(of: 2) else { return nil }
+    var bytes: [UInt8] = []
+    var index = text.startIndex
+    while index < text.endIndex {
+        let next = text.index(index, offsetBy: 2)
+        guard let byte = UInt8(text[index..<next], radix: 16) else { return nil }
+        bytes.append(byte)
+        index = next
+    }
+    return Data(bytes)
+}
+
 /// `GET https://api.anthropic.com/api/oauth/profile` -- only for the plan name.
 func parseClaudePlanLabel(_ data: Data) -> String? {
     guard let root = try? object(data),
