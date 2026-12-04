@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/hong-minji/ai-usage-bar/releases/download/v1.4.1/AIUsageBar-1.4.1-universal.zip"><b>↓ Download for Mac — v1.4.1</b></a>
+  <a href="https://github.com/hong-minji/ai-usage-bar/releases/download/v1.4.2/AIUsageBar-1.4.2-universal.zip"><b>↓ Download for Mac — v1.4.2</b></a>
   &nbsp;·&nbsp; <a href="#install">Install</a>
   &nbsp;·&nbsp; <a href="#connect-your-services">Connect</a>
   &nbsp;·&nbsp; <a href="https://hong-minji.github.io/ai-usage-bar/en/">Website</a>
@@ -65,7 +65,7 @@ GPT (plan usage)  Chrome web
 
 No terminal, Xcode, Homebrew or Node.js required.
 
-1. Download **[AIUsageBar-1.4.1-universal.zip](https://github.com/hong-minji/ai-usage-bar/releases/download/v1.4.1/AIUsageBar-1.4.1-universal.zip)**. The same file supports Apple Silicon and Intel.
+1. Download **[AIUsageBar-1.4.2-universal.zip](https://github.com/hong-minji/ai-usage-bar/releases/download/v1.4.2/AIUsageBar-1.4.2-universal.zip)**. The same file supports Apple Silicon and Intel.
 2. Double-click the ZIP to extract it. It contains `AIUsageBar.app`, `START-HERE.txt` and `LICENSE.txt`.
 3. **Move the app to Applications before opening it.** Choose its permanent location before connecting Chrome.
 4. Find the app in the menu bar at the top of the screen. Open **Settings… → Show** and keep only the services you use. There is no Dock icon.
@@ -86,7 +86,7 @@ GitHub's **Code → Download ZIP** and the **Source code** release assets contai
 
 The app currently has an ad-hoc signature only. If you downloaded it from this repository and trust its origin, try opening it once, then go to **System Settings → Privacy & Security → Open Anyway**. See [Apple's official instructions](https://support.apple.com/en-us/102445). A managed work Mac may restrict this option.
 
-macOS may also ask for Keychain access when Claude is read through an existing local login. This lets the app read the existing Claude Code login. It never refreshes or changes the token.
+When Claude is read through an existing local login, the app uses the same built-in macOS tool (`security`) that Claude Code uses to read its own login. No Keychain password prompt appears, and updates do not bring one back. The token is only read, never refreshed or changed.
 
 ## Supported services
 
@@ -132,7 +132,7 @@ If you are already signed in to Claude Code or Codex, you can keep using that lo
 
 **What does “direct app query” mean?** AI Usage Bar requests remaining usage from the service using an existing login saved on this Mac.
 
-- **Claude:** Uses the existing Claude Code login. macOS may ask for Keychain access.
+- **Claude:** Reads the existing Claude Code login. No Keychain password prompt.
 - **GPT:** Uses the existing Codex login on this Mac to display GPT plan usage.
 - **agy:** Requires the CLI installed and signed in. Set its executable path if automatic discovery fails. Hide agy if you do not use it.
 - You do not need to keep a terminal, Claude Code or Codex open. This mode opens no Chrome usage tabs and sends no prompts to AI models.
@@ -204,7 +204,7 @@ This is an independent app. Changes to a provider's authentication, responses or
 |---|---|
 | No window after opening the app | Look in the top menu bar. There is no Dock icon or regular app window. |
 | macOS blocks launch | Follow [First launch](#first-launch) above and Apple's official guidance. |
-| Claude login unavailable | Enable Chrome web access or check the existing Claude Code login and Keychain access. |
+| Claude login unavailable | Enable Chrome web access or check the existing Claude Code login. |
 | GPT login unavailable | Enable Chrome web access or check the existing local Codex login. |
 | GPT shows `–` | No plan reading is available yet. Check Chrome access or the existing local Codex login. |
 | No web reading | Check extension reload, site permissions, service login and connection toggles. |
@@ -293,15 +293,15 @@ node --test ChromeExtension/*tests.cjs # Extension tests; requires Node.js
 ./build/AIUsageBar.app/Contents/MacOS/AIUsageBar --once # One live check
 ```
 
-For `v1.4.1`, 200 Swift checks and 52 extension tests passed, along with the universal build, ZIP extraction and signature verification. Live verification scope is recorded in the release notes. GPT shows the reported plan allowance; it does not estimate a separate chat counter.
+For `v1.4.2`, 209 Swift checks and 52 extension tests passed, along with the universal build, ZIP extraction and signature verification. Live verification scope is recorded in the release notes. GPT shows the reported plan allowance; it does not estimate a separate chat counter.
 
 To verify file integrity, download the release ZIP and its `.sha256` file into the same folder, then run:
 
 ```sh
-shasum -a 256 -c AIUsageBar-1.4.1-universal.zip.sha256
+shasum -a 256 -c AIUsageBar-1.4.2-universal.zip.sha256
 ```
 
-Want to add a service you use? The steps are in the [contributing guide](CONTRIBUTING.md). · [Chrome extension](ChromeExtension/) · [Release notes](docs/releases/v1.4.1.md)
+Want to add a service you use? The steps are in the [contributing guide](CONTRIBUTING.md). · [Chrome extension](ChromeExtension/) · [Release notes](docs/releases/v1.4.2.md)
 
 ## If it helps
 
